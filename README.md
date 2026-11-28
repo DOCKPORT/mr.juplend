@@ -1,5 +1,11 @@
 # Mr. Juplend
 
+<p align="center">
+  <a href="https://github.com/DOCKPORT/mr.juplend/actions/workflows/update-data.yml">
+    <img src="https://github.com/DOCKPORT/mr.juplend/actions/workflows/update-data.yml/badge.svg?branch=main" alt="Update Jupiter Lend data status">
+  </a>
+</p>
+
 <p align="center"><img src="logos/mr.svg" alt="Mr. Juplend" width="220"></p>
 
 A web app that shows the latest APY and pool details for Jupiter Lend Earn vaults on Solana.
