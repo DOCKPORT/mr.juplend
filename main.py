@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from modules.db import create_store
 from modules.fetch import (
     ApiError,
+    fetch_prices,
     fetch_tokens,
     fetch_vaults,
     read_api_key,
@@ -50,16 +51,24 @@ def main() -> int:
     borrow_rates, borrow_totals, collateral_totals = aggregate_vaults(vaults)
     rows = build_rows(tokens, scale, borrow_rates, borrow_totals, collateral_totals)
 
+    try:
+        prices = fetch_prices(api_key, [row.mint for row in rows])
+    except ApiError as error:
+        print(f"Warning: price data unavailable: {error}", file=sys.stderr)
+        prices = {}
+
     now = datetime.now(timezone.utc)  # noqa: UP017
+    fetched_at = now.isoformat(timespec="seconds")
     store = None
     try:
         store = create_store()
         store.init_schema()
         status = store.save_snapshot(
             rows,
-            now.isoformat(timespec="seconds"),
+            fetched_at,
             complete=not partial_snapshot,
         )
+        price_status = store.save_prices(rows, prices, fetched_at)
     except (OSError, sqlite3.Error, TursoError) as error:
         print(f"Warning: database write failed: {error}", file=sys.stderr)
     else:
@@ -71,6 +80,7 @@ def main() -> int:
                 f"Database: {store.name} snapshot {status} for {snapshot_date} "
                 f"({len(rows)} tokens)."
             )
+        print(f"Database: {store.name} prices {price_status}.")
     finally:
         if store is not None:
             store.close()

@@ -247,7 +247,7 @@
    * @returns {void}
    */
   const renderLiquidity = (rows) => {
-    const sorted = sortedDesc(rows, (row) => row.earnSupply);
+    const sorted = sortedDesc(rows, (row) => row.utilization);
     fill(
       "liquidity-rows",
       "liquidity-empty",

@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Final
 
-from . import bank_db, meta_db, plot_db, turso
+from . import bank_db, meta_db, plot_db, price_db, turso
 from .report import TokenRow
 
 DB_PATH: Final[Path] = (
@@ -20,6 +20,7 @@ SCHEMA: Final[tuple[str, ...]] = (
     meta_db.SCHEMA,
     *bank_db.SCHEMA,
     *plot_db.SCHEMA,
+    price_db.SCHEMA,
 )
 
 
@@ -136,6 +137,23 @@ def save_snapshot(
     return "saved"
 
 
+def save_prices(
+    connection: sqlite3.Connection,
+    rows: Sequence[TokenRow],
+    prices: Mapping[str, float],
+    fetched_at: str,
+) -> str:
+    """Replace the latest price rows in the local database."""
+    values = price_db.price_values(rows, prices, fetched_at)
+    if not values:
+        return "skipped"
+
+    with connection:
+        connection.execute(price_db.DELETE_SQL)
+        connection.executemany(price_db.UPSERT_SQL, values)
+    return "saved"
+
+
 def turso_config() -> tuple[str, str] | None:
     """Return the Turso URL and write token, or None."""
     url = os.getenv("TURSO_URL", "").strip()
@@ -173,6 +191,15 @@ class LocalStore:
     ) -> str:
         """Write one daily snapshot."""
         return save_snapshot(self.connection, rows, fetched_at, complete)
+
+    def save_prices(
+        self,
+        rows: Sequence[TokenRow],
+        prices: Mapping[str, float],
+        fetched_at: str,
+    ) -> str:
+        """Replace the latest price rows."""
+        return save_prices(self.connection, rows, prices, fetched_at)
 
     def close(self) -> None:
         """Close the connection."""
@@ -280,6 +307,24 @@ class TursoStore:
         )
         statements.append(
             turso.statement(meta_db.UPSERT_SQL, (snapshot_date, fetched_at))
+        )
+        turso.execute_batch(self.url, self.token, statements)
+        return "saved"
+
+    def save_prices(
+        self,
+        rows: Sequence[TokenRow],
+        prices: Mapping[str, float],
+        fetched_at: str,
+    ) -> str:
+        """Replace the latest price rows in one atomic batch."""
+        values = price_db.price_values(rows, prices, fetched_at)
+        if not values:
+            return "skipped"
+
+        statements = [turso.statement(price_db.DELETE_SQL)]
+        statements.extend(
+            turso.statement(price_db.UPSERT_SQL, item) for item in values
         )
         turso.execute_batch(self.url, self.token, statements)
         return "saved"

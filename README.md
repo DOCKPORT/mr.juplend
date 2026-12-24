@@ -24,6 +24,7 @@ The data comes from the [Jupiter Lend API](https://developers.jup.ag/docs/lend).
 
 - `/lend/v1/earn/tokens` gives the Earn tokens and their rates.
 - `/lend/v1/borrow/vaults` gives the borrow rates and the debt per vault.
+- `/price/v3` gives the current USD price per mint.
 - The API returns rates in 1e4 scale.
 - APY uses continuous compounding: `e^(APR) - 1`.
 - Utilization is calculated as total borrowed divided by total supply.

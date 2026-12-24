@@ -113,6 +113,7 @@ class TokenRow(NamedTuple):
 
     symbol: str
     name: str
+    mint: str
     supply_apy: float
     rewards_apy: float
     total_apy: float
@@ -228,6 +229,7 @@ def build_rows(
             TokenRow(
                 symbol=token_symbol(token),
                 name=token_name(token),
+                mint=asset_address,
                 supply_apy=supply_apy,
                 rewards_apy=rewards_apy,
                 total_apy=total_apy,

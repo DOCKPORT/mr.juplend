@@ -42,6 +42,7 @@
  * @property {number | null} totalLiquiditySupply
  * @property {number | null} totalBorrowed
  * @property {number | null} utilization
+ * @property {number | null} usdPrice
  */
 
 /**
@@ -235,12 +236,15 @@
          p.total_assets, p.total_supply, p.assets_per_share,
          p.shares_per_asset, p.campaigns,
          l.earn_supply, l.collateral_supply, l.total_liquidity_supply,
-         l.total_borrowed, l.utilization
+         l.total_borrowed, l.utilization,
+         pr.usd_price
        FROM RatesBank r
        LEFT JOIN PoolBank p
          ON p.symbol = r.symbol AND substr(p.fetched_at, 1, 10) = ?
        LEFT JOIN LiquidityBank l
          ON l.symbol = r.symbol AND substr(l.fetched_at, 1, 10) = ?
+       LEFT JOIN Prices pr
+         ON pr.symbol = r.symbol
        WHERE substr(r.fetched_at, 1, 10) = ?
        ORDER BY r.total_apy DESC`,
       [day, day, day],
@@ -264,6 +268,7 @@
       totalLiquiditySupply: /** @type {number | null} */ (row[14]),
       totalBorrowed: /** @type {number | null} */ (row[15]),
       utilization: /** @type {number | null} */ (row[16]),
+      usdPrice: /** @type {number | null} */ (row[17]),
     }));
 
     return {

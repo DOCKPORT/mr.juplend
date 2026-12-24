@@ -139,7 +139,26 @@
           </div>
           <div class="benchmark-grid">
             <div class="benchmark-stat">
-              <p class="benchmark-stat__label">AVG. JUPLEND TOTAL APY</p>
+              <div
+                class="benchmark-stat__label benchmark-stat__label--tip"
+                tabindex="0"
+                aria-describedby="benchmark-average-tip"
+              >
+                WEIGHTED AVG. JUPLEND APY
+                <div
+                  class="benchmark-stat__tip"
+                  id="benchmark-average-tip"
+                  role="tooltip"
+                >
+                  <p class="benchmark-stat__tip-text">
+                    Weighted by pool USD value.
+                  </p>
+                  <ul
+                    class="benchmark-stat__weights"
+                    id="benchmark-weights"
+                  ></ul>
+                </div>
+              </div>
               <p class="benchmark-stat__value numeric" id="benchmark-average">
                 &mdash;
               </p>

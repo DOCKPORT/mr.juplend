@@ -6,12 +6,15 @@ from __future__ import annotations
 import os
 import sys
 import time
+from collections.abc import Sequence
 from typing import Any, Final
 
 import requests
 
 API_URL: Final[str] = "https://api.jup.ag/lend/v1/earn/tokens"
 BORROW_URL: Final[str] = "https://api.jup.ag/lend/v1/borrow/vaults"
+PRICE_URL: Final[str] = "https://api.jup.ag/price/v3"
+PRICE_BATCH_SIZE: Final[int] = 50
 TIMEOUT_SECONDS: Final[float] = 15.0
 
 # The API documents supplyRate, rewardsRate, and totalRate in 1e4 scale.
@@ -56,8 +59,8 @@ def retry_delay(response: requests.Response, attempt: int) -> float:
     return min(RETRY_BASE_SECONDS * (2**attempt), RETRY_MAX_SECONDS)
 
 
-def fetch_json(api_key: str, url: str) -> list[dict[str, Any]]:
-    """Return a JSON list from a Jupiter Lend endpoint."""
+def request_json(api_key: str, url: str) -> Any:
+    """Return the decoded JSON payload from one Jupiter endpoint."""
     headers = {"x-api-key": api_key, "Accept": "application/json"}
     for attempt in range(MAX_RETRIES + 1):
         try:
@@ -92,13 +95,16 @@ def fetch_json(api_key: str, url: str) -> list[dict[str, Any]]:
         )
 
     try:
-        payload = response.json()
+        return response.json()
     except ValueError as error:
         raise ApiError("API response is not valid JSON.") from error
 
+
+def fetch_json(api_key: str, url: str) -> list[dict[str, Any]]:
+    """Return a JSON list from a Jupiter Lend endpoint."""
+    payload = request_json(api_key, url)
     if not isinstance(payload, list):
         raise ApiError(f"Unexpected response shape: {type(payload).__name__}")
-
     return [item for item in payload if isinstance(item, dict)]
 
 
@@ -110,3 +116,37 @@ def fetch_tokens(api_key: str) -> list[dict[str, Any]]:
 def fetch_vaults(api_key: str) -> list[dict[str, Any]]:
     """Return the list of borrow vaults."""
     return fetch_json(api_key, BORROW_URL)
+
+
+def parse_usd_price(entry: Any) -> float | None:
+    """Return the USD price from one Price API entry, or None."""
+    if not isinstance(entry, dict):
+        return None
+    try:
+        price = float(entry.get("usdPrice"))
+    except (TypeError, ValueError):
+        return None
+    return price if price > 0.0 else None
+
+
+def fetch_prices(api_key: str, mints: Sequence[str]) -> dict[str, float]:
+    """Return the current USD price by mint address.
+
+    The Price API omits tokens that have no reliable price. Those mints
+    are absent from the result. Mints are sent in batches of 50.
+    """
+    unique_mints = [mint for mint in dict.fromkeys(mints) if mint]
+    prices: dict[str, float] = {}
+    for start in range(0, len(unique_mints), PRICE_BATCH_SIZE):
+        batch = unique_mints[start : start + PRICE_BATCH_SIZE]
+        url = f"{PRICE_URL}?ids={','.join(batch)}"
+        payload = request_json(api_key, url)
+        if not isinstance(payload, dict):
+            raise ApiError(
+                f"Unexpected response shape: {type(payload).__name__}"
+            )
+        for mint in batch:
+            price = parse_usd_price(payload.get(mint))
+            if price is not None:
+                prices[mint] = price
+    return prices

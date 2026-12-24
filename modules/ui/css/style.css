@@ -303,6 +303,8 @@ main,
 .benchmark-panel {
   margin-block-start: var(--space-4);
   padding: var(--space-4);
+  /* The label tooltip paints past the panel box. */
+  overflow: visible;
 }
 
 .benchmark-grid {
@@ -324,6 +326,75 @@ main,
   font-size: var(--text-2xs);
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
+}
+
+.benchmark-stat__label--tip {
+  display: inline-block;
+  position: relative;
+  border-block-end: 1px dotted var(--border-strong);
+  cursor: help;
+}
+
+.benchmark-stat__label--tip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.benchmark-stat__tip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(100% + var(--space-2));
+  z-index: var(--z-raised);
+  inline-size: max-content;
+  max-inline-size: 30ch;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--grey-700);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
+  letter-spacing: normal;
+  line-height: var(--leading-normal);
+  text-transform: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.benchmark-stat__label--tip:hover .benchmark-stat__tip,
+.benchmark-stat__label--tip:focus-visible .benchmark-stat__tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+.benchmark-stat__tip-text {
+  margin-block-end: var(--space-2);
+}
+
+.benchmark-stat__weights {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benchmark-stat__weight {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.benchmark-stat__weight span:first-child {
+  color: var(--text-primary);
+}
+
+.benchmark-stat__weight span:last-child {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  text-align: end;
 }
 
 .benchmark-stat__value {

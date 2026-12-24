@@ -9,5 +9,5 @@
   const page = window;
   const ns = page.MRJUPLEND || (page.MRJUPLEND = {});
 
-  ns.version = "v1.0.0";
+  ns.version = "v1.1.0";
 })();
