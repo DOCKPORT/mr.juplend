@@ -342,8 +342,8 @@ main,
 
 .benchmark-stat__tip {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: calc(100% + var(--space-2));
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-start: 50%;
   z-index: var(--z-raised);
   inline-size: max-content;
   max-inline-size: 30ch;
@@ -360,6 +360,7 @@ main,
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  transform: translateX(-50%);
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
